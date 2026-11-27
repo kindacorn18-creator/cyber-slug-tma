@@ -119,6 +119,7 @@
           <span id="hudCoins" class="font-mono tabular-nums">200</span>
           <span class="hidden sm:inline">• Skuad &amp; Senjata</span>
         </button>
+        <button id="btnHudWatchAd" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-slate-950 text-xs font-extrabold transition cursor-pointer" title="Watch Ad for +100 Free Coins">🎬 +100🪙</button>
         <button id="btnInvite" type="button" class="px-2 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] text-xs font-bold transition cursor-pointer" title="Undang Teman (+100 Koin)">🎁</button>
         <button id="btnRestart" type="button" class="px-2 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] text-xs font-bold transition cursor-pointer" title="Ulangi Episode (R)">🔄</button>
         <button id="btnMute" type="button" class="px-2 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] text-xs font-bold transition cursor-pointer" title="Suara (M)">🔊</button>
@@ -183,13 +184,13 @@
   // =========================================================================
   // 0. TELEGRAM MINI APP & MONETIZATION CONFIG (EDIT DI SINI SEBELUM RILIS!)
   // =========================================================================
-const TMA_CONFIG = {
-  BOT_USERNAME: 'CyberSlugHyperBot',          // Ganti dengan username bot kamu tanpa @
-  APP_SHORT_NAME: 'play',                     // Sesuaikan dengan short name dari @BotFather
-  ADSGRAM_BLOCK_ID: '62203',  // Ganti dengan angka Block ID dari AdsGram
-  VIP_STARS_PRICE: 100,
-  DEV_TEST_MODE: false
-};
+  const TMA_CONFIG = {
+    BOT_USERNAME: 'CyberSlugHyperBot',          // Username bot resmi dari @BotFather
+    APP_SHORT_NAME: 'play',                     // Short name Mini App dari @BotFather (/newapp)
+    ADSGRAM_BLOCK_ID: '62203',                  // Block ID resmi dari partner.adsgram.ai
+    VIP_STARS_PRICE: 100,                       // Harga Paket VIP dalam Telegram Stars (100 Stars)
+    DEV_TEST_MODE: false                        // Ubah ke true jika ingin memunculkan tombol Demo Buka Semua EP/Senjata
+  };
 
   const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
   const tgUser = tg && tg.initDataUnsafe && tg.initDataUnsafe.user ? tg.initDataUnsafe.user : null;
@@ -208,11 +209,16 @@ const TMA_CONFIG = {
           if (typeof tg.setBackgroundColor === 'function') tg.setBackgroundColor('#0f172a');
         } catch {}
       }
+      this.getAdController();
+    },
+    getAdController() {
+      if (this.adController) return this.adController;
       if (window.Adsgram && TMA_CONFIG.ADSGRAM_BLOCK_ID && !TMA_CONFIG.ADSGRAM_BLOCK_ID.startsWith('YOUR_')) {
         try {
           this.adController = window.Adsgram.init({ blockId: String(TMA_CONFIG.ADSGRAM_BLOCK_ID) });
         } catch {}
       }
+      return this.adController;
     },
     haptic(type = 'light') {
       if (!tg || !tg.HapticFeedback) return;
@@ -1713,12 +1719,12 @@ const TMA_CONFIG = {
           </div>
 
           <button id="btnAdCoins" type="button" class="w-full py-2.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs sm:text-sm font-extrabold cursor-pointer">
-            🎬 +150 Koin Gratis (Demo Iklan 3 dtk)
+            🎬 Watch Ad: +150 Free Coins 🪙
           </button>
 
           <div class="flex items-center justify-between gap-2 p-3 rounded-xl bg-[var(--background)] border border-emerald-500/50">
             <div>
-              <div class="text-xs sm:text-sm font-extrabold">👑 Paket VIP Squad (Demo IAP / Telegram Stars)</div>
+              <div class="text-xs sm:text-sm font-extrabold">👑 VIP Squad Pack (Telegram Stars)</div>
               <div class="text-xs text-[var(--muted-foreground)]">+1.000 Koin + Tanpa Tunggu Iklan</div>
             </div>
             <button id="buyVip" type="button" class="shrink-0 px-3 py-1.5 rounded-lg ${save.vipPack ? 'bg-[var(--secondary)] text-[var(--muted-foreground)]' : 'bg-emerald-500 text-slate-950'} text-xs font-extrabold cursor-pointer">
@@ -1909,7 +1915,7 @@ const TMA_CONFIG = {
             </div>
           ` : `
             <button id="ovDouble" type="button" class="pulse-cta w-full py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold text-xs sm:text-sm cursor-pointer">
-              🎬 Klaim 2x Koin (+${game.epCoins} 🪙) • Demo Iklan
+              🎬 Watch Ad: Claim 2x Coins (+${game.epCoins} 🪙)
             </button>
           `}
 
@@ -1951,7 +1957,7 @@ const TMA_CONFIG = {
 
         ${!game.reviveUsed ? `
           <button id="ovRevive" type="button" class="pulse-cta w-full py-3 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-extrabold text-xs sm:text-sm cursor-pointer">
-            🎬 Bangkit di Tempat (Full ❤️ + ⚡ Overdrive!) • Iklan 3 dtk
+            🎬 Watch Ad: Revive Now (Full ❤️ + ⚡ Overdrive!)
           </button>
         ` : ''}
 
@@ -1980,14 +1986,16 @@ const TMA_CONFIG = {
 
   function runSimulatedAd(label, onReward) {
     if (save.vipPack) { onReward(); return; }
-    if (TMA.adController) {
-      TMA.adController.show().then((result) => {
-        if (result && result.done) {
+    const ctrl = TMA.getAdController();
+    if (ctrl) {
+      ctrl.show().then((result) => {
+        if (!result || result.done !== false) {
           TMA.haptic('success');
           onReward();
         }
-      }).catch(() => {
-        openOverlay(`<div class="text-center space-y-3 py-2"><div class="text-3xl">📺</div><div class="text-sm font-bold">Iklan belum tersedia saat ini</div><p class="text-xs text-[var(--muted-foreground)]">Coba beberapa saat lagi ya.</p><button id="ovAdErrClose" type="button" class="px-4 py-2 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold cursor-pointer">Tutup</button></div>`);
+      }).catch((err) => {
+        const desc = (err && err.description) ? err.description : 'Ad is currently unavailable. Please try again in a moment.';
+        openOverlay(`<div class="text-center space-y-3 py-2"><div class="text-3xl">📺</div><div class="text-sm font-bold">Rewarded Ad Unavailable</div><p class="text-xs text-[var(--muted-foreground)]">${desc}</p><button id="ovAdErrClose" type="button" class="px-4 py-2 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold cursor-pointer">OK</button></div>`);
         document.getElementById('ovAdErrClose').onclick = () => {
           if (game.phase === 'lost') triggerEpisodeLose();
           else closeOverlay();
@@ -1995,14 +2003,11 @@ const TMA_CONFIG = {
       });
       return;
     }
-    let sec = 3;
-    const render = () => openOverlay(`<div class="text-center space-y-3 py-2"><div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--secondary)] text-xs font-bold"><span>📺</span><span>Mode Test Iklan (Isi ADSGRAM_BLOCK_ID untuk Live)</span></div><div class="text-base font-bold">${label}</div><div class="w-16 h-16 mx-auto rounded-full border-4 border-[var(--primary)] flex items-center justify-center text-2xl font-mono font-extrabold">${sec}</div><p class="text-xs text-[var(--muted-foreground)]">Siap disambungkan ke Adsgram Rewarded SDK.</p></div>`);
-    render();
-    const iv = setInterval(() => {
-      sec--;
-      if (sec <= 0) { clearInterval(iv); TMA.haptic('success'); onReward(); }
-      else render();
-    }, 1000);
+    openOverlay(`<div class="text-center space-y-3 py-2"><div class="text-3xl">📱</div><div class="text-sm font-bold">Open in Telegram</div><p class="text-xs text-[var(--muted-foreground)]">Rewarded Ads are available when playing inside the Telegram app.</p><button id="ovAdErrClose" type="button" class="px-4 py-2 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold cursor-pointer">OK</button></div>`);
+    document.getElementById('ovAdErrClose').onclick = () => {
+      if (game.phase === 'lost') triggerEpisodeLose();
+      else closeOverlay();
+    };
   }
 
   function openOverlay(html) {
@@ -2647,6 +2652,13 @@ const TMA_CONFIG = {
   document.getElementById('btnShop').onclick = () => openShopModal();
   document.getElementById('btnCycleWeapon').onclick = cycleWeapon;
   document.getElementById('btnRestart').onclick = () => loadEpisode(game.epIdx);
+  document.getElementById('btnHudWatchAd').onclick = () => {
+    runSimulatedAd('Watch Ad for +100 Coins', () => {
+      save.coins += 100; persistSave();
+      SFX.pickup(); TMA.haptic('success'); updateHUD();
+      addPopup(game.player.x, game.player.y - 60, '+100 🪙 AD REWARD!', '#fde047', 17);
+    });
+  };
   document.getElementById('btnInvite').onclick = () => {
     TMA.inviteFriend();
     if (!save.inviteRewarded) {
