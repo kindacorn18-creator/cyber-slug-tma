@@ -183,13 +183,13 @@
   // =========================================================================
   // 0. TELEGRAM MINI APP & MONETIZATION CONFIG (EDIT DI SINI SEBELUM RILIS!)
   // =========================================================================
-  const TMA_CONFIG = {
-    BOT_USERNAME: 'YOUR_BOT_USERNAME',          // Ganti dgn username bot kamu tanpa @ (contoh: CyberSlugGameBot)
-    APP_SHORT_NAME: 'play',                     // Short name Mini App dari @BotFather (/newapp)
-    ADSGRAM_BLOCK_ID: 'YOUR_ADSGRAM_BLOCK_ID',  // Block ID angka dari partner.adsgram.ai (contoh: '12345')
-    VIP_STARS_PRICE: 100,                       // Harga Paket VIP dalam Telegram Stars (100 Stars)
-    DEV_TEST_MODE: false                        // Ubah ke true jika ingin memunculkan tombol Demo Buka Semua EP/Senjata
-  };
+const TMA_CONFIG = {
+  BOT_USERNAME: 'CyberSlugHyperBot',          // Ganti dengan username bot kamu tanpa @
+  APP_SHORT_NAME: 'play',                     // Sesuaikan dengan short name dari @BotFather
+  ADSGRAM_BLOCK_ID: '62203',  // Ganti dengan angka Block ID dari AdsGram
+  VIP_STARS_PRICE: 100,
+  DEV_TEST_MODE: false
+};
 
   const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
   const tgUser = tg && tg.initDataUnsafe && tg.initDataUnsafe.user ? tg.initDataUnsafe.user : null;
